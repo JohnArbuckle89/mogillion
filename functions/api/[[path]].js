@@ -7,6 +7,7 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS players (u TEXT NOT NULL, p TEXT NOT NULL, PRIMARY KEY (u, p)) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS counts (p TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (p, k)) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS pcount (p TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID',
+  'CREATE TABLE IF NOT EXISTS scores (d INTEGER NOT NULL, u TEXT NOT NULL, s INTEGER NOT NULL, PRIMARY KEY (d, u)) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS clicks (p TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (p, k)) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS misses (p TEXT NOT NULL, w TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (p, w)) WITHOUT ROWID',
 ];
@@ -93,6 +94,19 @@ export async function onRequest({ request, env, params, waitUntil }) {
     if (!w) return json({ ok: false });
     await db.prepare('INSERT INTO misses (p, w, n) VALUES (?, ?, 1) ON CONFLICT (p, w) DO UPDATE SET n = n + 1').bind(b.p, w).run();
     return json({ ok: true });
+  }
+
+  // Save a player's final daily score (first one counts) and return today's distribution.
+  if (route === 'score' && request.method === 'POST') {
+    const b = await readBody(request);
+    const today = Math.floor((Date.now() - Date.UTC(2026, 11, 2)) / 864e5) + 1;
+    if (!b || !UID.test(b.u) || !Number.isInteger(b.d) || Math.abs(b.d - today) > 1 || !Number.isInteger(b.s) || b.s < 0 || b.s > 700)
+      return json({ error: 'bad request' }, 400);
+    await db.prepare('INSERT OR IGNORE INTO scores (d, u, s) VALUES (?, ?, ?)').bind(b.d, b.u, b.s).run();
+    const { results } = await db.prepare('SELECT s, COUNT(*) AS c FROM scores WHERE d = ? GROUP BY s').bind(b.d).all();
+    const sc = {}; let n = 0;
+    for (const r of results) { sc[r.s] = r.c; n += r.c; }
+    return json({ n, sc });
   }
 
   // Count clicks on shop links (which answers people want to buy). No player ID stored.
