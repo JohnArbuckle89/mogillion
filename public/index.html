@@ -379,8 +379,9 @@ const SPR=[[".........kfffffk......","........khfffffhk.....",".......kfffffffff
 const SPAL={"A":"#ba8034","C":"#d6d2e0","D":"#96141e","H":"#462e1e","J":"#2a2354","O":"#46405e","P":"#c4a08c","Q":"#a08c64","R":"#c83c6e","S":"#c98a66","T":"#50be96","a":"#e8b25c","b":"#5a3a22","c":"#ffffff","d":"#dc2832","e":"#1a1020","f":"#3b2f2a","g":"#9fd8ff","h":"#2b1a10","j":"#3a3170","k":"#1a1020","n":"#1e1e28","o":"#605a78","p":"#eccdba","q":"#cdb88c","r":"#ff5d8f","s":"#f2b48c","t":"#7ff0c8","u":"#6e4628","v":"#3c8c46","w":"#f1ecff","x":"#9696aa","y":"#ffcf6b"};
 
 const BASE=[-36,0,48,96,214,372,540];          // world height each scene stands on
-function stageOf(sc){return Math.max(0,Math.min(6,Math.floor(sc/100)))}
-function camFor(sc){const off=(H-G)-Math.round(H*(innerWidth<620?.8:.66));const k=stageOf(sc),f=k>=6?0:(sc-k*100)/100;
+const TH=[0,40,90,150,220,300,400];            // score needed for each stage (x10 = metres)
+function stageOf(sc){let k=0;for(let j=1;j<7;j++)if(sc>=TH[j])k=j;return k}
+function camFor(sc){const off=(H-G)-Math.round(H*(innerWidth<620?.8:.66));const k=stageOf(sc),f=k>=6?0:(sc-TH[k])/(TH[k+1]-TH[k]);
   const a=BASE[k]-off,b=BASE[Math.min(6,k+1)]-off;return a+(b-a)*.55*f}
 let shownStage=0,glowT=-9;
 function sprite(k,x,y,maxRow){const r=SPR[k];const n=Math.min(r.length,maxRow||99);for(let j=0;j<n;j++)for(let q=0;q<r[j].length;q++){const ch=r[j][q];if(ch!=='.')rect(x+q,y+j,1,1,SPAL[ch])}}
