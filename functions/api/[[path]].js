@@ -7,6 +7,7 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS players (u TEXT NOT NULL, p TEXT NOT NULL, PRIMARY KEY (u, p)) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS counts (p TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (p, k)) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS pcount (p TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID',
+  'CREATE TABLE IF NOT EXISTS clicks (p TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (p, k)) WITHOUT ROWID',
   'CREATE TABLE IF NOT EXISTS misses (p TEXT NOT NULL, w TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (p, w)) WITHOUT ROWID',
 ];
 let ready = false;
@@ -91,6 +92,14 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const w = b.w.toLowerCase().replace(/[^\p{L}\p{N} '’.&+-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!w) return json({ ok: false });
     await db.prepare('INSERT INTO misses (p, w, n) VALUES (?, ?, 1) ON CONFLICT (p, w) DO UPDATE SET n = n + 1').bind(b.p, w).run();
+    return json({ ok: true });
+  }
+
+  // Count clicks on shop links (which answers people want to buy). No player ID stored.
+  if (route === 'click' && request.method === 'POST') {
+    const b = await readBody(request);
+    if (!b || !SETS[b.p] || typeof b.k !== 'string' || !KEY.test(b.k)) return json({ error: 'bad request' }, 400);
+    await db.prepare('INSERT INTO clicks (p, k, n) VALUES (?, ?, 1) ON CONFLICT (p, k) DO UPDATE SET n = n + 1').bind(b.p, b.k).run();
     return json({ ok: true });
   }
 

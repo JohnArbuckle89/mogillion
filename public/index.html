@@ -157,6 +157,7 @@ form.ans input:focus{border-color:var(--frame);outline:none}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 .foot{font-size:18px;color:var(--soft);margin:6px 0 0}.foot a{color:var(--frame)}
+.shop{margin:6px 0 0;font-size:20px}.shop a,.shopall a{color:var(--frame);text-decoration:underline}.shop small,.shopall small{display:block;font-size:15px;color:var(--soft);letter-spacing:1px}.shopall{margin-top:10px;text-align:left;font-size:19px}.shopall a{display:inline-block;margin:2px 10px 2px 0}
 </style>
 </head>
 <body>
@@ -204,6 +205,7 @@ form.ans input:focus{border-color:var(--frame);outline:none}
         <p class="plus" id="plus"></p>
         <p class="crowd" id="crowd"></p>
         <p class="hint" id="top"></p>
+        <p class="shop" id="shop" hidden></p>
         <div class="acts"><button class="btn pink" id="next">Next ▲</button></div>
       </div>
       <div class="card px center" id="end" hidden>
@@ -213,6 +215,7 @@ form.ans input:focus{border-color:var(--frame);outline:none}
         <p class="grid" id="grid"></p>
         <div class="acts"><button class="btn pink" id="copy">Copy result</button><button class="btn" id="again">Practice ∞</button><button class="btn" id="homeBtn">Home</button></div>
         <ul class="recap" id="recap"></ul>
+        <div class="shopall" id="shopall" hidden></div>
       </div>
     </div>
     <div class="bar" id="bar">
@@ -560,7 +563,7 @@ function done(e,raw,corrected){
   clearInterval(timer);const p=round[i];st.disabled=true;
   let tk='Z',cr={n:0,c:0};
   if(e){cr=crowdOf(p.id,e);const me=mine[p.id]||{};if(Object.keys(me).length)cr.n=Math.max(0,cr.n-1);if(me[key(e.t)])cr.c=Math.max(0,cr.c-1);tk=tierFor(p.id,e,cr);record(p.id,e)}
-  res.push({q:p.q,ans:e?e.t:'',t:tk});score+=T[tk].p;setScore();flex++;
+  res.push({q:p.q,ans:e?e.t:'',t:tk,id:p.id});score+=T[tk].p;setScore();flex++;
   $('qcard').hidden=true;$('bar').hidden=true;$('reveal').hidden=false;
   $('you').textContent=e?'YOU SAID ':'TIME RAN OUT';
   if(e){const bb=document.createElement('b');bb.textContent=raw;$('you').appendChild(bb)}
@@ -568,7 +571,7 @@ function done(e,raw,corrected){
   const t=T[tk];$('tier').textContent=t.n;$('tier').style.background=t.c;$('plus').textContent='+'+t.p+'  ·  +'+t.p*10+'m';
   $('crowd').textContent=!e?'':e.coined?'Not in the dictionary, but it’s a believable made-up word, so it counts as Overmaxxed.':tk==='X'?'Overmaxxed is always hand-picked.':cr.n<MIN?'Hand-sorted tier. Crowd rarity starts at 20 players ('+cr.n+' so far).':cr.c===0?'Nobody else has said this. Ever.':Math.round(cr.c/cr.n*100)+'% of '+cr.n+' players said this too.';
   const top=p.ans.find(x=>x.b==='O');$('top').textContent=tk==='O'?'':top?'▲ a One in a Mogillion answer: “'+top.t+'”':'';
-  $('next').textContent=i===6?'See my ascent ▲':'Next ▲';$('next').focus()}
+  showShop(p.id,e);$('next').textContent=i===6?'See my ascent ▲':'Next ▲';$('next').focus()}
 function finish(){
   $('reveal').hidden=true;$('end').hidden=false;
   const tot=score,rank=RANKS[stageOf(tot)];
@@ -578,6 +581,8 @@ function finish(){
   $('recap').innerHTML='';
   for(const r of res){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=r.q+': '+(r.ans||'—');b.textContent=T[r.t].n+' · '+T[r.t].p;li.append(a,b);$('recap').appendChild(li)}
   if(daily)store.set(dayKey,{tot,rank,grid:$('grid').textContent});
+  {const sa=$('shopall'),items=res.filter(r=>r.ans&&shopUrl(r.id,r.ans));sa.hidden=!items.length;sa.innerHTML=items.length?'<b>Shop today’s answers:</b> ':'';
+   for(const r of items){const a=shopLink(r.id,r.ans,r.ans);sa.appendChild(a)}if(items.length)sa.insertAdjacentHTML('beforeend','<small>As an Amazon Associate I earn from qualifying purchases.</small>')}
   $('copy').textContent='Copy result';
   $('copy').onclick=()=>{const txt='Mogillion ascent #'+dayNo+'\n'+$('grid').textContent+'\n'+tot+'/700 · '+rank+' · '+(tot*10)+'m';
     navigator.clipboard.writeText(txt).then(()=>{$('copy').textContent='Copied'},()=>{$('copy').textContent='Copy blocked'})}}
@@ -675,6 +680,11 @@ async function loadTally(pids){const need=pids.filter(p=>!loaded[p]);if(!need.le
   try{const r=await fetch('/api/tally?p='+need.join(','));if(!r.ok)return;const j=await r.json();
     for(const pid of need){const t=j[pid]||{n:0,c:{}};loaded[pid]=1;players[pid]=Math.max(players[pid]||0,t.n||0);tally[pid]=Object.assign({},t.c||{},tally[pid]||{});
       for(const k in t.c)tally[pid][k]=Math.max(tally[pid][k]||0,t.c[k])}crowdLine()}catch(e){}}
+const AMZ_TAG="",SHOP=new Set(["skin", "skinbrand", "groom", "hairprod", "hairloss", "supps", "supbrand", "protein", "cologne", "accs", "brands", "equip"]),NOSHOP=new Set(["hairtransplant", "fue", "fut", "dhi", "prp", "smp", "scalpmicropigmentation", "buzzcut", "shavehead", "gobald", "shaveit", "buzzit", "embracebald", "beardtransplant", "exosomes", "stemcells", "turkey", "hairtransplantturkey"]);
+function shopUrl(pid,t){if(!AMZ_TAG||!SHOP.has(pid)||NOSHOP.has(key(t)))return '';let q=t;if(pid==='cologne'&&!/cologne|parfum|edp|edt|toilette/.test(q))q+=' cologne';return 'https://www.amazon.com/s?k='+encodeURIComponent(q)+'&tag='+encodeURIComponent(AMZ_TAG)}
+function shopLink(pid,t,label){const a=document.createElement('a');a.href=shopUrl(pid,t);a.target='_blank';a.rel='sponsored noopener';a.textContent=label;a.onclick=()=>{try{fetch('/api/click',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p:pid,k:key(t)}),keepalive:true})}catch(e){}};return a}
+function showShop(pid,e){const el=$('shop');el.innerHTML='';const ok=e&&shopUrl(pid,e.t);el.hidden=!ok;if(!ok)return;
+  el.appendChild(shopLink(pid,e.t,'Shop “'+e.t+'” on Amazon →'));el.insertAdjacentHTML('beforeend','<small>As an Amazon Associate I earn from qualifying purchases.</small>')}
 function sendMiss(pid,w){try{fetch('/api/miss',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u:uid,p:pid,w}),keepalive:true})}catch(e){}}
 pushMine();loadTally(dailySet().map(p=>p.id));
 
