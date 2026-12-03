@@ -379,7 +379,8 @@ const SPR=[[".........kfffffk......","........khfffffhk.....",".......kfffffffff
 const SPAL={"A":"#ba8034","C":"#d6d2e0","D":"#96141e","H":"#462e1e","J":"#2a2354","O":"#46405e","P":"#c4a08c","Q":"#a08c64","R":"#c83c6e","S":"#c98a66","T":"#50be96","a":"#e8b25c","b":"#5a3a22","c":"#ffffff","d":"#dc2832","e":"#1a1020","f":"#3b2f2a","g":"#9fd8ff","h":"#2b1a10","j":"#3a3170","k":"#1a1020","n":"#1e1e28","o":"#605a78","p":"#eccdba","q":"#cdb88c","r":"#ff5d8f","s":"#f2b48c","t":"#7ff0c8","u":"#6e4628","v":"#3c8c46","w":"#f1ecff","x":"#9696aa","y":"#ffcf6b"};
 
 const BASE=[-36,0,48,96,214,372,540];          // world height each scene stands on
-const TH=[0,40,90,150,220,300,400];            // score needed for each stage (x10 = metres)
+const TH=[0,40,90,150,220,300,400];
+const RANKS=['Incel','Day one','Cutting the bloat','Lean gymcel','Chadlite','Chad','True Adam'];            // score needed for each stage (x10 = metres)
 function stageOf(sc){let k=0;for(let j=1;j<7;j++)if(sc>=TH[j])k=j;return k}
 function camFor(sc){const off=(H-G)-Math.round(H*(innerWidth<620?.8:.66));const k=stageOf(sc),f=k>=6?0:(sc-TH[k])/(TH[k+1]-TH[k]);
   const a=BASE[k]-off,b=BASE[Math.min(6,k+1)]-off;return a+(b-a)*.55*f}
@@ -570,9 +571,9 @@ function done(e,raw,corrected){
   $('next').textContent=i===6?'See my ascent ▲':'Next ▲';$('next').focus()}
 function finish(){
   $('reveal').hidden=true;$('end').hidden=false;
-  const tot=score,rank=tot>=600?'Gigamogger':tot>=450?'Hunter-eyed':tot>=300?'Chadlite':tot>=150?'Mid':'Normie';
+  const tot=score,rank=RANKS[stageOf(tot)];
   $('rank').textContent=(daily?'Ascent #'+dayNo+' · ':'Practice · ')+rank;$('total').textContent=tot;
-  $('altline').textContent=(tot*10).toLocaleString()+' m ascended'+(tot>=600?' · you can see your house from here':'');
+  $('altline').textContent=(tot*10).toLocaleString()+' m ascended'+(tot>=TH[6]?' · you can see your house from here':'');
   $('grid').textContent=res.map(r=>T[r.t].e).join('');
   $('recap').innerHTML='';
   for(const r of res){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=r.q+': '+(r.ans||'—');b.textContent=T[r.t].n+' · '+T[r.t].p;li.append(a,b);$('recap').appendChild(li)}
