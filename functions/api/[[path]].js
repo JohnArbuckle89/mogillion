@@ -25,7 +25,7 @@ const banned = (k) => BAN.some((b) => b.length > 2 && k.includes(b));
 const coined = (p, k) =>
   ((p === 'maxx' || p === 'lingo') && /^[a-z0-9]{3,}maxx(ing|ed)?$/.test(k) && !/^maxx/.test(k)) ||
   (p === 'lingo' && /^[a-z]{3,}mog(ged|ging)?$/.test(k));
-const valid = (p, k) => SETS[p] && KEY.test(k) && !banned(k) && (SETS[p].has(k) || coined(p, k));
+const valid = (p, k) => SETS[p] && KEY.test(k) && (SETS[p].has(k) || (!banned(k) && coined(p, k)));
 
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...extra } });
